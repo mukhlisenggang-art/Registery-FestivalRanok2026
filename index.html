@@ -225,6 +225,7 @@
 
   <!-- REGISTER TAB -->
   <div id="tabRegister">
+    <div id="registerMain">
 
     <div class="card">
       <h2>🧭 Kaunter</h2>
@@ -290,6 +291,28 @@
       </div>
     </div>
 
+    </div>
+
+    <div id="manualPage" style="display:none;">
+      <div class="card">
+        <h2>Isi Maklumat Peserta</h2>
+        <p class="hint" style="margin-top:-6px;">Gunakan borang ini jika scan IC tidak dapat digunakan atau maklumat perlu dimasukkan secara manual.</p>
+
+        <label>Nama Peserta</label>
+        <input type="text" id="manualName" placeholder="Nama penuh seperti pada IC" autocomplete="name">
+
+        <label>No. Kad Pengenalan</label>
+        <input type="text" id="manualIC" placeholder="Contoh: 900101-01-1234" inputmode="numeric" autocomplete="off">
+
+        <label>Alamat</label>
+        <textarea id="manualAddress" placeholder="Alamat peserta (jika ada)"></textarea>
+
+        <div class="row" style="margin-top:16px;">
+          <button type="button" class="btn btn-ghost" onclick="closeManualPage()">Kembali</button>
+          <button type="button" class="btn btn-green" onclick="submitManualAttendance()">Sah &amp; Daftar</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- DASHBOARD TAB -->
@@ -441,18 +464,24 @@ function getCounterName(){
 function startManualEntry(){
   currentPhotoDataUrl = null;
   reviewEditedManually = true;
-  document.getElementById('photoPreview').style.display = 'none';
-  document.getElementById('scanIdle').style.display = 'none';
-  document.getElementById('scanBusy').style.display = 'none';
-  document.getElementById('scanResult').style.display = 'block';
-  ['fName', 'fIC', 'fAddress'].forEach(id => {
-    const el = document.getElementById(id);
-    el.value = '';
-    el.classList.remove('empty-flag');
-    setReadonly(id, false);
-  });
-  document.getElementById('ocrStatus').textContent = 'Masukkan butiran peserta dan semak sebelum mendaftar.';
-  document.getElementById('fName').focus();
+  document.getElementById('registerMain').style.display = 'none';
+  document.getElementById('manualPage').style.display = 'block';
+  document.getElementById('manualName').focus();
+}
+
+function closeManualPage(){
+  document.getElementById('manualPage').style.display = 'none';
+  document.getElementById('registerMain').style.display = 'block';
+  document.getElementById('manualName').value = '';
+  document.getElementById('manualIC').value = '';
+  document.getElementById('manualAddress').value = '';
+}
+
+async function submitManualAttendance(){
+  document.getElementById('fName').value = document.getElementById('manualName').value.trim();
+  document.getElementById('fIC').value = document.getElementById('manualIC').value.trim();
+  document.getElementById('fAddress').value = document.getElementById('manualAddress').value.trim();
+  await submitAttendance(true);
 }
 
 // ---------- photo capture ----------
@@ -708,7 +737,7 @@ async function checkDuplicate(ic){
   }catch(e){ console.error(e); }
 }
 
-async function submitAttendance(){
+async function submitAttendance(fromManual = false){
   const name = document.getElementById('fName').value.trim();
   const address = document.getElementById('fAddress').value.trim();
   const ic = normalizeIC(document.getElementById('fIC').value);
@@ -756,6 +785,7 @@ async function submitAttendance(){
       localStorage.setItem(COUNTER_STORAGE_KEY, counter);
       showToast('🎟 Didaftarkan pada peranti ini: '+name);
       resetScan();
+      if(fromManual) closeManualPage();
       btn.removeAttribute('disabled');
       btn.innerHTML = '✅ Sah & Daftar';
       return;
@@ -784,6 +814,7 @@ async function submitAttendance(){
     localStorage.setItem(COUNTER_STORAGE_KEY, counter);
     showToast('🎟 Didaftarkan: '+name);
     resetScan();
+    if(fromManual) closeManualPage();
 
   }catch(err){
     console.error(err);
