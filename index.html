@@ -358,14 +358,14 @@
 // (Supabase Dashboard > Project Settings > API)
 // ============================================================
 const APP_CONFIG = window.__APP_CONFIG__ || {};
-const SUPABASE_URL = APP_CONFIG.supabaseUrl || 'https://YOUR-PROJECT-REF.supabase.co';
-const SUPABASE_ANON_KEY = APP_CONFIG.supabaseAnonKey || 'YOUR-ANON-PUBLIC-KEY';
+const SUPABASE_URL = APP_CONFIG.supabaseUrl || 'https://vhxiaqrvjccsgqqdeevs.supabase.co';
+const SUPABASE_ANON_KEY = APP_CONFIG.supabaseAnonKey || 'sb_publishable_BTiM1dpE4zMUso1H-IEzsw_FeCTxoGV';
 
 const supabase = window.supabase?.createClient?.(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 function isSupabaseConfigured(){
-  return SUPABASE_URL !== 'https://YOUR-PROJECT-REF.supabase.co' &&
-         SUPABASE_ANON_KEY !== 'YOUR-ANON-PUBLIC-KEY';
+  return SUPABASE_URL.startsWith('https://') &&
+         SUPABASE_ANON_KEY.startsWith('sb_publishable_');
 }
 
 function checkSetup(showMessage = true){
