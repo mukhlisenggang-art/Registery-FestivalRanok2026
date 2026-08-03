@@ -385,6 +385,7 @@ let dashboardInterval = null;
 let localCounterCount = 0;
 let realtimeChannel = null;
 let duplicateDetected = false;
+let reviewEditedManually = false;
 
 const COUNTER_STORAGE_KEY = 'kehadiran-festival-counter';
 const LOCAL_ATTENDANCE_STORAGE_KEY = 'kehadiran-festival-records';
@@ -438,6 +439,7 @@ function getCounterName(){
 
 function startManualEntry(){
   currentPhotoDataUrl = null;
+  reviewEditedManually = true;
   document.getElementById('photoPreview').style.display = 'none';
   document.getElementById('scanIdle').style.display = 'none';
   document.getElementById('scanBusy').style.display = 'none';
@@ -461,22 +463,26 @@ function onPhotoSelected(e){
     return;
   }
   document.getElementById('scanIdle').style.display = 'none';
-  document.getElementById('scanResult').style.display = 'none';
-  document.getElementById('scanBusy').style.display = 'block';
-  document.querySelector('#scanBusy .hint').textContent = 'Menyediakan gambar IC...';
+  document.getElementById('scanResult').style.display = 'block';
+  document.getElementById('scanBusy').style.display = 'none';
+  ['fName', 'fIC', 'fAddress'].forEach(id => {
+    document.getElementById(id).value = '';
+    document.getElementById(id).classList.remove('empty-flag');
+    setReadonly(id, false);
+  });
+  clearDuplicateWarning();
+  reviewEditedManually = false;
+  document.getElementById('ocrStatus').textContent = 'Gambar dipilih. Anda boleh isi maklumat sekarang; sistem sedang cuba membaca IC.';
   const reader = new FileReader();
   reader.onload = function(ev){
     compressImage(ev.target.result, 640, 0.65).then(compressed => {
       currentPhotoDataUrl = compressed;
       document.getElementById('photoPreview').src = compressed;
       document.getElementById('photoPreview').style.display = 'block';
-
-      runOCR();
+      runOCR(); // OCR berjalan di latar belakang; borang kekal boleh digunakan.
     });
   };
   reader.onerror = function(){
-    document.getElementById('scanBusy').style.display = 'none';
-    document.getElementById('scanResult').style.display = 'block';
     ['fName', 'fIC', 'fAddress'].forEach(id => setReadonly(id, false));
     document.getElementById('ocrStatus').textContent = 'Gambar tidak dapat dibaca. Sila isi maklumat secara manual.';
     showToast('Gagal membaca gambar IC.', true);
@@ -487,6 +493,7 @@ function onPhotoSelected(e){
 
 function resetScan(){
   currentPhotoDataUrl = null;
+  reviewEditedManually = false;
   document.getElementById('photoPreview').removeAttribute('src');
   document.getElementById('photoPreview').style.display = 'none';
   document.getElementById('fName').value = '';
@@ -602,8 +609,6 @@ function parseICText(rawText){
 
 async function runOCR(){
   const statusEl = document.getElementById('ocrStatus');
-  const busyHint = document.querySelector('#scanBusy .hint');
-  busyHint.textContent = 'Membaca kad pengenalan...';
   const showResult = ()=>{
     document.getElementById('scanBusy').style.display = 'none';
     document.getElementById('scanResult').style.display = 'block';
@@ -624,12 +629,17 @@ async function runOCR(){
     const result = await Tesseract.recognize(currentPhotoDataUrl, 'eng', {
       logger: message => {
         if(message.status === 'recognizing text'){
-          busyHint.textContent = 'Membaca IC... '+Math.round((message.progress || 0) * 100)+'%';
+          statusEl.textContent = 'Membaca IC... '+Math.round((message.progress || 0) * 100)+'% — anda masih boleh isi manual.';
         }
       }
     });
     const parsed = parseICText(result.data.text || '');
 
+    if(reviewEditedManually){
+      statusEl.textContent = 'Bacaan IC siap, tetapi maklumat manual anda dikekalkan.';
+      showResult();
+      return;
+    }
     document.getElementById('fName').value = parsed.name;
     document.getElementById('fIC').value = parsed.ic;
     document.getElementById('fAddress').value = parsed.address;
@@ -673,10 +683,13 @@ document.getElementById('fIC').addEventListener('blur', function(){
   checkDuplicate(normalizeIC(this.value));
 });
 document.getElementById('fIC').addEventListener('input', function(){
+  reviewEditedManually = true;
   const ic = normalizeIC(this.value);
   if(/^\d{6}-\d{2}-\d{4}$/.test(ic)) checkDuplicate(ic);
   else clearDuplicateWarning();
 });
+document.getElementById('fName').addEventListener('input', () => { reviewEditedManually = true; });
+document.getElementById('fAddress').addEventListener('input', () => { reviewEditedManually = true; });
 
 async function checkDuplicate(ic){
   clearDuplicateWarning();
