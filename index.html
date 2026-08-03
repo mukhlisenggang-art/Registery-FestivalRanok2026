@@ -456,6 +456,14 @@ function startManualEntry(){
 function onPhotoSelected(e){
   const file = e.target.files[0];
   if(!file) return;
+  if(!file.type || !file.type.startsWith('image/')){
+    showToast('Sila pilih gambar IC yang sah.', true);
+    return;
+  }
+  document.getElementById('scanIdle').style.display = 'none';
+  document.getElementById('scanResult').style.display = 'none';
+  document.getElementById('scanBusy').style.display = 'block';
+  document.querySelector('#scanBusy .hint').textContent = 'Menyediakan gambar IC...';
   const reader = new FileReader();
   reader.onload = function(ev){
     compressImage(ev.target.result, 640, 0.65).then(compressed => {
@@ -463,12 +471,15 @@ function onPhotoSelected(e){
       document.getElementById('photoPreview').src = compressed;
       document.getElementById('photoPreview').style.display = 'block';
 
-      document.getElementById('scanIdle').style.display = 'none';
-      document.getElementById('scanResult').style.display = 'none';
-      document.getElementById('scanBusy').style.display = 'block';
-
       runOCR();
     });
+  };
+  reader.onerror = function(){
+    document.getElementById('scanBusy').style.display = 'none';
+    document.getElementById('scanResult').style.display = 'block';
+    ['fName', 'fIC', 'fAddress'].forEach(id => setReadonly(id, false));
+    document.getElementById('ocrStatus').textContent = 'Gambar tidak dapat dibaca. Sila isi maklumat secara manual.';
+    showToast('Gagal membaca gambar IC.', true);
   };
   reader.readAsDataURL(file);
   e.target.value = ''; // allow re-selecting same file next time
@@ -591,6 +602,8 @@ function parseICText(rawText){
 
 async function runOCR(){
   const statusEl = document.getElementById('ocrStatus');
+  const busyHint = document.querySelector('#scanBusy .hint');
+  busyHint.textContent = 'Membaca kad pengenalan...';
   const showResult = ()=>{
     document.getElementById('scanBusy').style.display = 'none';
     document.getElementById('scanResult').style.display = 'block';
@@ -608,7 +621,13 @@ async function runOCR(){
   }
 
   try{
-    const result = await Tesseract.recognize(currentPhotoDataUrl, 'eng');
+    const result = await Tesseract.recognize(currentPhotoDataUrl, 'eng', {
+      logger: message => {
+        if(message.status === 'recognizing text'){
+          busyHint.textContent = 'Membaca IC... '+Math.round((message.progress || 0) * 100)+'%';
+        }
+      }
+    });
     const parsed = parseICText(result.data.text || '');
 
     document.getElementById('fName').value = parsed.name;
