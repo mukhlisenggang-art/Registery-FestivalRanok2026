@@ -329,6 +329,7 @@
         <button class="btn btn-ghost" onclick="refreshDashboard()">🔄 Refresh</button>
         <button class="btn btn-gold" id="downloadBtn" onclick="downloadExcel()">⬇ Download Excel</button>
       </div>
+      <button type="button" class="btn btn-ghost btn-block" style="margin-top:10px;" onclick="printAttendanceList()">Cetak Senarai Peserta</button>
       <p class="hint" id="downloadStatus"></p>
     </div>
 
@@ -995,6 +996,52 @@ async function deleteRecord(ic){
 }
 
 // ---------- excel export ----------
+async function getAllAttendanceRows(){
+  if(isLocalMode()) return Object.values(readLocalRecords());
+  if(!checkSetup()) return [];
+
+  const pageSize = 1000;
+  let from = 0;
+  let allRows = [];
+  while(true){
+    const { data, error } = await supabase.from('attendance').select('*')
+      .order('name', { ascending: true }).range(from, from + pageSize - 1);
+    if(error) throw error;
+    allRows = allRows.concat(data || []);
+    if(!data || data.length < pageSize) break;
+    from += pageSize;
+  }
+  return allRows;
+}
+
+async function printAttendanceList(){
+  const printWindow = window.open('', '_blank');
+  if(!printWindow){
+    showToast('Pelayar menyekat tetingkap cetak. Benarkan pop-up dan cuba lagi.', true);
+    return;
+  }
+  printWindow.document.write('<title>Menyediakan senarai...</title><p>Sila tunggu...</p>');
+  try{
+    const rows = await getAllAttendanceRows();
+    if(!rows.length){
+      printWindow.close();
+      showToast('Belum ada rekod untuk dicetak.', true);
+      return;
+    }
+    const eventName = document.getElementById('eventTitle').textContent || 'Festival Ranok';
+    const tableRows = rows.map((d, index) => '<tr><td>'+String(index + 1)+'</td><td>'+escapeHtml(d.name || '')+'</td><td>'+escapeHtml(d.ic || '')+'</td><td>'+escapeHtml(d.address || '')+'</td><td>'+escapeHtml(d.counter || '')+'</td><td>'+escapeHtml(new Date(d.created_at).toLocaleString('ms-MY'))+'</td></tr>').join('');
+    printWindow.document.open();
+    printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Senarai Kehadiran</title><style>body{font-family:Arial,sans-serif;color:#222;padding:24px}h1{font-size:20px;margin:0 0 5px}p{font-size:12px;color:#555;margin:0 0 18px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #aaa;padding:7px;text-align:left;vertical-align:top}th{background:#eee}@media print{body{padding:0}}</style></head><body><h1>'+escapeHtml(eventName)+'</h1><p>Senarai Kehadiran Peserta &middot; Dicetak: '+escapeHtml(new Date().toLocaleString('ms-MY'))+' &middot; Jumlah: '+rows.length+'</p><table><thead><tr><th>#</th><th>Nama</th><th>No. IC</th><th>Alamat</th><th>Kaunter</th><th>Tarikh & Masa</th></tr></thead><tbody>'+tableRows+'</tbody></table></body></html>');
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+  }catch(err){
+    console.error(err);
+    printWindow.close();
+    showToast('Gagal menyediakan senarai cetak.', true);
+  }
+}
+
 async function downloadExcel(){
   const btn = document.getElementById('downloadBtn');
   const status = document.getElementById('downloadStatus');
