@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Festival Ranok — Kehadiran</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --ink:#241534;
+    --plum:#2B1B3D;
+    --plum-2:#3A2650;
+    --gold:#F2A93B;
+    --gold-dim:#c98a25;
+    --paper:#FFFCF7;
+    --paper-dim:#F1ECE0;
+    --green:#3FA796;
+    --red:#E1554F;
+    --line:rgba(255,255,255,0.12);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--plum);
+    background-image:
+      radial-gradient(circle at 10% 0%, rgba(242,169,59,0.10), transparent 40%),
+      radial-gradient(circle at 90% 100%, rgba(63,167,150,0.10), transparent 40%);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px;}
+
+  /* header / ticket stub motif */
+  .stub{
+    position:relative;
+    background:linear-gradient(135deg,var(--plum-2),var(--plum));
+    border:1px dashed rgba(242,169,59,0.5);
+    border-radius:18px;
+    padding:22px 20px 18px;
+    margin-bottom:18px;
+    overflow:hidden;
+  }
+  .stub::before, .stub::after{
+    content:"";
+    position:absolute; width:22px; height:22px; background:var(--ink);
+    background:radial-gradient(circle at center, transparent 0 10px, var(--plum) 11px);
+    top:50%; transform:translateY(-50%);
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--gold); margin:0 0 6px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:26px; margin:0 0 4px; line-height:1.1;
+  }
+  .sub{color:rgba(255,252,247,0.65); font-size:13px; margin:0;}
+
+  .tabs{display:flex; gap:8px; margin-bottom:16px;}
+  .tab{
+    flex:1; text-align:center; padding:11px 8px; border-radius:12px;
+    background:rgba(255,255,255,0.05); border:1px solid var(--line);
+    font-weight:600; font-size:14px; cursor:pointer; color:rgba(255,252,247,0.7);
+    transition:.15s;
+  }
+  button.tab{font-family:inherit;}
+  .tab-state{position:absolute;opacity:0;pointer-events:none;}
+  label.tab{display:block;}
+  #viewDashboard:checked ~ #tabRegister{display:none !important;}
+  #viewDashboard:checked ~ #tabDashboard{display:block !important;}
+  #viewDashboard:checked ~ .tabs #tabDashboardBtn{background:var(--gold); color:var(--plum); border-color:var(--gold);}
+  #viewDashboard:checked ~ .tabs #tabRegisterBtn{background:rgba(255,255,255,0.05); color:rgba(255,252,247,0.7); border-color:var(--line);}
+  #viewRegister:checked ~ .tabs #tabRegisterBtn{background:var(--gold); color:var(--plum); border-color:var(--gold);}
+  #viewRegister:checked ~ .tabs #tabDashboardBtn{background:rgba(255,255,255,0.05); color:rgba(255,252,247,0.7); border-color:var(--line);}
+  .tab.active{background:var(--gold); color:var(--plum); border-color:var(--gold);}
+
+  .card{
+    background:var(--paper); color:var(--ink);
+    border-radius:16px; padding:20px; margin-bottom:14px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.18);
+  }
+  .card h2{font-family:'Space Grotesk',sans-serif; font-size:16px; margin:0 0 14px; display:flex; align-items:center; gap:8px;}
+  label{display:block; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:#6b5f7a; margin:14px 0 6px;}
+  label:first-of-type{margin-top:0;}
+  input[type=text]{
+    width:100%; padding:12px 14px; border-radius:10px; border:1.5px solid #e4ddce;
+    font-size:15px; font-family:'Inter',sans-serif; background:var(--paper-dim); color:var(--ink);
+  }
+  input[type=text]:focus{outline:none; border-color:var(--gold-dim); background:#fff;}
+  textarea{
+    width:100%; padding:12px 14px; border-radius:10px; border:1.5px solid #e4ddce;
+    font-size:15px; font-family:'Inter',sans-serif; background:var(--paper-dim); color:var(--ink); resize:vertical; min-height:56px;
+  }
+  textarea:focus{outline:none; border-color:var(--gold-dim); background:#fff;}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:13px 18px; border-radius:11px; border:none; font-weight:700; font-size:14px;
+    cursor:pointer; font-family:'Inter',sans-serif; transition:.15s;
+  }
+  .btn-gold{background:var(--gold); color:var(--plum);}
+  .btn-gold:hover{background:var(--gold-dim);}
+  .btn-ghost{background:var(--paper-dim); color:var(--ink); border:1.5px solid #e4ddce;}
+  .btn-green{background:var(--green); color:#fff;}
+  .btn-red{background:var(--red); color:#fff;}
+  .btn:disabled{opacity:.5; cursor:not-allowed;}
+  .btn-block{width:100%;}
+  .row{display:flex; gap:10px;}
+  .row > *{flex:1;}
+
+  .photo-zone{
+    border:2px dashed #d9cfb8; border-radius:12px; padding:14px; text-align:center;
+    background:var(--paper-dim); margin-top:4px;
+  }
+  .photo-zone img{max-width:100%; max-height:220px; border-radius:8px; display:block; margin:0 auto 10px;}
+  .hint{font-size:12px; color:#8b7f9a; margin-top:6px; line-height:1.5;}
+
+  .badge{
+    display:inline-block; font-family:'JetBrains Mono',monospace; font-size:11px;
+    padding:3px 8px; border-radius:6px; font-weight:700;
+  }
+  .badge-green{background:rgba(63,167,150,0.15); color:#1e7a6c;}
+  .badge-red{background:rgba(225,85,79,0.15); color:#b8362f;}
+  .badge-amber{background:rgba(242,169,59,0.18); color:#9c6b16;}
+
+  /* dashboard */
+  .dashboard-hero{background:linear-gradient(135deg,#fff9ed,#f5e5c5); border:1px solid #ead4a6;}
+  .dashboard-head{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:18px;}
+  .dashboard-head h2{margin-bottom:3px;}
+  .dashboard-sub{margin:0; font-size:12px; color:#776b76;}
+  .stat-grid{display:grid; grid-template-columns:1.3fr 1fr; gap:10px; margin-bottom:14px;}
+  .stat{background:var(--paper); border-radius:14px; padding:16px; text-align:center; border:1px solid #eee3cd;}
+  .stat-primary{background:var(--plum); border-color:var(--plum); text-align:left; padding:20px;}
+  .stat .num{font-family:'Space Grotesk',sans-serif; font-size:32px; color:var(--plum); line-height:1;}
+  .stat-primary .num{font-size:48px; color:var(--gold);}
+  .stat .lbl{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:#8b7f9a; margin-top:6px;}
+  .stat-primary .lbl{color:rgba(255,252,247,.72);}
+  .dashboard-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:16px;}
+  .search-panel{border:1.5px solid #ead4a6;}
+  .search-row{display:flex; gap:8px; align-items:end;}
+  .search-row>div{flex:1;}
+  .search-row .btn{white-space:nowrap;}
+  details.admin-settings{margin-top:14px; border:1px solid #eee3cd; border-radius:12px; padding:0 14px;}
+  details.admin-settings summary{cursor:pointer; padding:14px 0; font-weight:700; font-size:13px; color:#6b5f7a;}
+  details.admin-settings .settings-inner{padding-bottom:14px;}
+  #tabDashboard{padding-top:2px;}
+  #tabDashboard .stat-grid{padding:14px; background:linear-gradient(135deg,#fff9ed,#f1e1bf); border:1px solid #ead4a6; border-radius:16px;}
+  #tabDashboard .card:has(#searchIC){border:2px solid var(--gold); box-shadow:0 10px 30px rgba(0,0,0,.12);}
+  #tabDashboard .card:has(#feedList) h2{padding-bottom:10px; border-bottom:1px solid #eee3cd;}
+  #tabDashboard .card:has(#searchIC) input{background:#fff;}
+  @media(max-width:480px){.search-row{display:block;}.search-row .btn{width:100%;margin-top:10px;}.dashboard-head{display:block;}.dashboard-head .btn{margin-top:10px;}}
+  .progress-track{background:#e9e2d0; border-radius:999px; height:10px; overflow:hidden; margin-top:4px;}
+  .progress-fill{background:linear-gradient(90deg,var(--gold-dim),var(--gold)); height:100%; transition:width .4s;}
+
+  .feed-item{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    padding:10px 0; border-bottom:1px solid #eee3cd;
+  }
+  .feed-item:last-child{border-bottom:none;}
+  .feed-name{font-weight:600; font-size:14px;}
+  .feed-meta{font-size:11px; color:#8b7f9a; font-family:'JetBrains Mono',monospace;}
+
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(120%);
+    background:var(--ink); color:var(--paper); padding:14px 18px; border-radius:12px;
+    font-size:14px; font-weight:600; box-shadow:0 10px 30px rgba(0,0,0,0.4);
+    transition:transform .25s ease; z-index:50; max-width:90%; text-align:center;
+    border-left:4px solid var(--gold);
+  }
+  .toast.show{transform:translateX(-50%) translateY(0);}
+
+  .spinner{
+    width:14px; height:14px; border:2px solid rgba(43,27,61,0.25); border-top-color:var(--plum);
+    border-radius:50%; animation:spin .7s linear infinite; display:inline-block;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .foot-note{font-size:11px; color:rgba(255,252,247,0.45); text-align:center; margin-top:18px; line-height:1.6;}
+  .divider{height:1px; background:#eee3cd; margin:16px 0;}
+
+  /* scan-first review UI */
+  .review-field{margin-top:14px;}
+  .review-field-label{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:#6b5f7a;
+  }
+  .edit-toggle{
+    font-size:11px; font-weight:700; color:var(--gold-dim); cursor:pointer; text-transform:none;
+    letter-spacing:0; padding:2px 6px; border-radius:6px;
+  }
+  .edit-toggle:hover{background:rgba(242,169,59,0.15);}
+  .review-input{
+    width:100%; padding:12px 14px; border-radius:10px; font-size:15px; font-family:'Inter',sans-serif;
+    margin-top:6px; color:var(--ink); background:transparent; border:1.5px solid transparent;
+  }
+  .review-input[readonly]{background:var(--paper-dim); border-color:transparent;}
+  .review-input:not([readonly]){background:#fff; border-color:var(--gold-dim);}
+  .review-input:focus{outline:none;}
+  .review-input.empty-flag[readonly]{border:1.5px dashed var(--red); color:#b8362f;}
+  #scanResult img{max-width:160px; border-radius:8px; display:block; margin:0 auto;}
+  #scanBusy{padding:26px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="stub">
+    <p class="eyebrow" id="eventLabel">Festival Ranok</p>
+    <h1 id="eventTitle">Sistem Daftar Kehadiran</h1>
+    <p class="sub">Snap IC &middot; Sahkan butiran &middot; Daftar hadir &mdash; disegerakkan merentas semua kaunter</p>
+  </div>
+
+  <input class="tab-state" type="radio" name="app-view" id="viewRegister" checked>
+  <input class="tab-state" type="radio" name="app-view" id="viewDashboard">
+  <div class="tabs" role="tablist" aria-label="Paparan aplikasi">
+    <label class="tab active" id="tabRegisterBtn" for="viewRegister" role="tab">Daftar Peserta</label>
+    <label class="tab" id="tabDashboardBtn" for="viewDashboard" role="tab">Dashboard Live</label>
+  </div>
+
+  <!-- REGISTER TAB -->
+  <div id="tabRegister">
+
+    <div class="card">
+      <h2>🧭 Kaunter</h2>
+      <label>Nama / Nombor Kaunter</label>
+      <input type="text" id="counterName" list="counterOptions" placeholder="Pilih / taip nama kaunter" autocomplete="off">
+      <datalist id="counterOptions">
+        <option value="Kaunter 1"></option><option value="Kaunter 2"></option>
+        <option value="Kaunter 3"></option><option value="Kaunter 4"></option>
+        <option value="Kaunter 5"></option><option value="Kaunter 6"></option>
+        <option value="Kaunter 7"></option><option value="Kaunter 8"></option>
+        <option value="Kaunter 9"></option><option value="Kaunter 10"></option>
+      </datalist>
+      <p class="hint">Pilih nama kaunter sekali sahaja. Gunakan nama yang sama pada peranti kaunter ini.</p>
+    </div>
+
+    <div class="card">
+      <h2>📇 Scan Kad Pengenalan</h2>
+      <div class="photo-zone" id="photoZone">
+
+        <div id="scanIdle">
+          <p class="hint" style="margin:0 0 12px;">Tiada kad discan lagi</p>
+          <input type="file" accept="image/*" capture="environment" id="cameraInput" style="display:none;" onchange="onPhotoSelected(event)">
+          <span class="btn btn-gold btn-block" onclick="document.getElementById('cameraInput').click()">📷 Scan IC</span>
+          <button type="button" class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="startManualEntry()">Isi Maklumat Secara Manual</button>
+          <p class="hint">Letak kad atas permukaan rata, cahaya cukup, penuhkan bingkai kamera dengan kad.</p>
+        </div>
+
+        <div id="scanBusy" style="display:none; text-align:center;">
+          <span class="spinner" style="width:22px;height:22px;"></span>
+          <p class="hint" style="margin-top:10px;">Membaca kad pengenalan...</p>
+        </div>
+
+        <div id="scanResult" style="display:none; text-align:left;">
+          <img id="photoPreview">
+
+          <div class="review-field">
+            <div class="review-field-label">Nama <span class="edit-toggle" onclick="toggleEdit('fName')">✏️ Betulkan</span></div>
+            <input type="text" class="review-input" id="fName" readonly placeholder="Tiada dikesan — tekan Betulkan">
+          </div>
+
+          <div class="review-field">
+            <div class="review-field-label">No. Kad Pengenalan <span class="edit-toggle" onclick="toggleEdit('fIC')">✏️ Betulkan</span></div>
+            <input type="text" class="review-input" id="fIC" readonly placeholder="Tiada dikesan — tekan Betulkan">
+          </div>
+
+          <div class="review-field">
+            <div class="review-field-label">Alamat <span class="edit-toggle" onclick="toggleEdit('fAddress')">✏️ Betulkan</span></div>
+            <input type="text" class="review-input" id="fAddress" readonly placeholder="Tiada dikesan — tekan Betulkan">
+          </div>
+
+          <div id="dupWarning" style="display:none; margin-top:10px;">
+            <span class="badge badge-amber">⚠ IC ini sudah didaftarkan sebelum ini</span>
+          </div>
+          <p class="hint" id="dupRecordInfo" style="display:none; margin:6px 0 0;"></p>
+          <p class="hint" id="ocrStatus"></p>
+
+          <div class="row" style="margin-top:16px;">
+            <button class="btn btn-ghost" onclick="resetScan()">🔄 Scan Semula</button>
+            <button class="btn btn-green" id="submitBtn" onclick="submitAttendance()">✅ Sah &amp; Daftar</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <div id="tabDashboard" style="display:none;">
+
+    <div class="card">
+      <h2>🎯 Sasaran Event</h2>
+      <div class="row">
+        <div>
+          <label>Nama Event</label>
+          <input type="text" id="cfgEventName" placeholder="Festival Ranok">
+        </div>
+        <div>
+          <label>Sasaran Peserta</label>
+          <input type="text" id="cfgTarget" placeholder="4000" inputmode="numeric">
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-block" style="margin-top:12px;" onclick="saveConfig()">Simpan Tetapan</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat stat-primary">
+        <div class="num" id="statTotal">0</div>
+        <div class="lbl">Jumlah Pendaftaran Semasa</div>
+      </div>
+      <div class="stat">
+        <div class="num" id="statCounter">0</div>
+        <div class="lbl">Pendaftaran Kaunter Ini</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📊 Progres <span id="lastSync" class="badge badge-green" style="margin-left:auto; font-weight:600;"></span></h2>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <p class="hint" id="progressText">0 / 0 peserta</p>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn btn-ghost" onclick="refreshDashboard()">🔄 Refresh</button>
+        <button class="btn btn-gold" id="downloadBtn" onclick="downloadExcel()">⬇ Download Excel</button>
+      </div>
+      <p class="hint" id="downloadStatus"></p>
+    </div>
+
+    <div class="card">
+      <h2>🕐 Pendaftaran Terkini</h2>
+      <div id="feedList"><p class="hint">Belum ada pendaftaran.</p></div>
+    </div>
+
+    <div class="card">
+      <h2>🔍 Cari / Padam Rekod</h2>
+      <label>No. Kad Pengenalan Peserta</label>
+      <input type="text" id="searchIC" placeholder="Contoh: 900101-01-1234" inputmode="numeric">
+      <button class="btn btn-gold btn-block" style="margin-top:10px;" onclick="searchRecord()">Cari Rekod</button>
+      <div id="searchResult"></div>
+    </div>
+
+  </div>
+
+  <p class="foot-note" id="syncNote">Data disegerakkan secara live merentas semua peranti yang buka halaman ini.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// SUPABASE CONFIG — ganti dua nilai ini dengan punya projek anda
+// (Supabase Dashboard > Project Settings > API)
+// ============================================================
+const APP_CONFIG = window.__APP_CONFIG__ || {};
+const SUPABASE_URL = APP_CONFIG.supabaseUrl || 'https://YOUR-PROJECT-REF.supabase.co';
+const SUPABASE_ANON_KEY = APP_CONFIG.supabaseAnonKey || 'YOUR-ANON-PUBLIC-KEY';
+
+const supabase = window.supabase?.createClient?.(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+function isSupabaseConfigured(){
+  return SUPABASE_URL !== 'https://YOUR-PROJECT-REF.supabase.co' &&
+         SUPABASE_ANON_KEY !== 'YOUR-ANON-PUBLIC-KEY';
+}
+
+function checkSetup(showMessage = true){
+  if(!isSupabaseConfigured()){
+    if(showMessage) showToast('Sila tetapkan sambungan Supabase sebelum digunakan.', true);
+    return false;
+  }
+  if(!supabase){
+    showToast('Supabase client tidak dimuat dengan betul. Semak sambungan CDN.', true);
+    return false;
+  }
+  return true;
+}
+
+let currentPhotoDataUrl = null;
+let dashboardInterval = null;
+let localCounterCount = 0;
+let realtimeChannel = null;
+let duplicateDetected = false;
+
+const COUNTER_STORAGE_KEY = 'kehadiran-festival-counter';
+const LOCAL_ATTENDANCE_STORAGE_KEY = 'kehadiran-festival-records';
+const LOCAL_CONFIG_STORAGE_KEY = 'kehadiran-festival-config';
+
+function isLocalMode(){ return !isSupabaseConfigured(); }
+function readLocalRecords(){
+  try { return JSON.parse(localStorage.getItem(LOCAL_ATTENDANCE_STORAGE_KEY)) || {}; }
+  catch(e) { return {}; }
+}
+function writeLocalRecords(records){
+  localStorage.setItem(LOCAL_ATTENDANCE_STORAGE_KEY, JSON.stringify(records));
+}
+function readLocalConfig(){
+  try { return JSON.parse(localStorage.getItem(LOCAL_CONFIG_STORAGE_KEY)) || {}; }
+  catch(e) { return {}; }
+}
+
+// ---------- helpers ----------
+function showToast(msg, isError){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.borderLeftColor = isError ? 'var(--red)' : 'var(--gold)';
+  t.classList.add('show');
+  setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+function switchTab(tab){
+  document.getElementById(tab==='dashboard' ? 'viewDashboard' : 'viewRegister').checked = true;
+  document.getElementById('tabRegister').style.display = tab==='register' ? 'block':'none';
+  document.getElementById('tabDashboard').style.display = tab==='dashboard' ? 'block':'none';
+  document.getElementById('tabRegisterBtn').classList.toggle('active', tab==='register');
+  document.getElementById('tabDashboardBtn').classList.toggle('active', tab==='dashboard');
+  if(tab==='dashboard'){
+    refreshDashboard();
+    if(!dashboardInterval) dashboardInterval = setInterval(refreshDashboard, 30000); // fallback poll
+  } else {
+    if(dashboardInterval){ clearInterval(dashboardInterval); dashboardInterval = null; }
+  }
+}
+
+// Event listener digunakan supaya pertukaran tab kekal berfungsi pada pelayar
+// yang menyekat atribut onclick dalaman.
+document.getElementById('tabRegisterBtn').addEventListener('click', () => switchTab('register'));
+document.getElementById('tabDashboardBtn').addEventListener('click', () => switchTab('dashboard'));
+
+function getCounterName(){
+  const v = document.getElementById('counterName').value.trim();
+  return v || 'Kaunter Tanpa Nama';
+}
+
+function startManualEntry(){
+  currentPhotoDataUrl = null;
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('scanIdle').style.display = 'none';
+  document.getElementById('scanBusy').style.display = 'none';
+  document.getElementById('scanResult').style.display = 'block';
+  ['fName', 'fIC', 'fAddress'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = '';
+    el.classList.remove('empty-flag');
+    setReadonly(id, false);
+  });
+  document.getElementById('ocrStatus').textContent = 'Masukkan butiran peserta dan semak sebelum mendaftar.';
+  document.getElementById('fName').focus();
+}
+
+// ---------- photo capture ----------
+function onPhotoSelected(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    compressImage(ev.target.result, 640, 0.65).then(compressed => {
+      currentPhotoDataUrl = compressed;
+      document.getElementById('photoPreview').src = compressed;
+      document.getElementById('photoPreview').style.display = 'block';
+
+      document.getElementById('scanIdle').style.display = 'none';
+      document.getElementById('scanResult').style.display = 'none';
+      document.getElementById('scanBusy').style.display = 'block';
+
+      runOCR();
+    });
+  };
+  reader.readAsDataURL(file);
+  e.target.value = ''; // allow re-selecting same file next time
+}
+
+function resetScan(){
+  currentPhotoDataUrl = null;
+  document.getElementById('photoPreview').removeAttribute('src');
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('fName').value = '';
+  document.getElementById('fIC').value = '';
+  document.getElementById('fAddress').value = '';
+  setReadonly('fName', true);
+  setReadonly('fIC', true);
+  setReadonly('fAddress', true);
+  clearDuplicateWarning();
+  document.getElementById('ocrStatus').textContent = '';
+  document.getElementById('scanIdle').style.display = 'block';
+  document.getElementById('scanResult').style.display = 'none';
+  document.getElementById('scanBusy').style.display = 'none';
+}
+
+function setReadonly(id, readonly){
+  const el = document.getElementById(id);
+  if(readonly) el.setAttribute('readonly','true'); else el.removeAttribute('readonly');
+}
+
+function toggleEdit(id){
+  const el = document.getElementById(id);
+  const isReadonly = el.hasAttribute('readonly');
+  setReadonly(id, !isReadonly);
+  if(isReadonly){ el.focus(); el.select && el.select(); }
+}
+
+function focusEdit(id){
+  const el = document.getElementById(id);
+  setReadonly(id, false);
+  el.focus();
+  el.select();
+}
+
+function clearDuplicateWarning(){
+  duplicateDetected = false;
+  document.getElementById('dupWarning').style.display = 'none';
+  const info = document.getElementById('dupRecordInfo');
+  info.style.display = 'none';
+  info.textContent = '';
+}
+
+function showDuplicateWarning(record){
+  duplicateDetected = true;
+  document.getElementById('dupWarning').style.display = 'block';
+  const detail = record ? 'Rekod sedia ada: '+(record.name || 'Peserta')+' — '+(record.counter || 'kaunter tidak diketahui')+'.' : '';
+  const info = document.getElementById('dupRecordInfo');
+  info.textContent = detail;
+  info.style.display = detail ? 'block' : 'none';
+}
+
+function compressImage(dataUrl, maxWidth, quality){
+  return new Promise((resolve)=>{
+    const img = new Image();
+    img.onload = function(){
+      const scale = Math.min(1, maxWidth / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = ()=> resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function parseICText(rawText){
+  const lines = rawText.split('\n').map(l=>l.trim()).filter(l=>l.length>1);
+  const icLineRegex = /\d{6}\s?-?\s?\d{2}\s?-?\s?\d{4}/;
+  const noiseWords = /MYKAD|KAD PENGENALAN|MALAYSIA|WARGANEGARA|IDENTITY CARD|SIJIL|LAHIR/i;
+  const genderWords = /LELAKI|PEREMPUAN|\bMALE\b|\bFEMALE\b/i;
+
+  let icIndex = -1, ic = '';
+  for(let i=0;i<lines.length;i++){
+    const m = lines[i].match(icLineRegex);
+    if(m){
+      const digits = m[0].replace(/\D/g,'');
+      if(digits.length===12){
+        ic = digits.slice(0,6)+'-'+digits.slice(6,8)+'-'+digits.slice(8,12);
+        icIndex = i;
+        break;
+      }
+    }
+  }
+
+  let name = '';
+  if(icIndex > 0){
+    const candidates = [];
+    for(let i=Math.max(0,icIndex-2); i<icIndex; i++){
+      if(!noiseWords.test(lines[i]) && !icLineRegex.test(lines[i]) && !genderWords.test(lines[i])){
+        candidates.push(lines[i]);
+      }
+    }
+    name = candidates.join(' ').replace(/[^A-Za-z@\/'\-.\s]/g,'').replace(/\s+/g,' ').trim();
+  }
+
+  let address = '';
+  if(icIndex >= 0){
+    const addrLines = [];
+    for(let i=icIndex+1; i<lines.length; i++){
+      if(genderWords.test(lines[i])) break;
+      if(noiseWords.test(lines[i])) continue;
+      addrLines.push(lines[i]);
+      if(addrLines.length>=4) break;
+    }
+    address = addrLines.join(', ');
+  }
+
+  return {name, ic, address};
+}
+
+async function runOCR(){
+  const statusEl = document.getElementById('ocrStatus');
+  const showResult = ()=>{
+    document.getElementById('scanBusy').style.display = 'none';
+    document.getElementById('scanResult').style.display = 'block';
+  };
+
+  if(!currentPhotoDataUrl){ showResult(); return; }
+
+  if(!window.Tesseract){
+    setReadonly('fName', false);
+    setReadonly('fIC', false);
+    setReadonly('fAddress', false);
+    statusEl.innerHTML = '⚠ Auto-baca tidak tersedia buat masa ini — sila isi manual sekali sahaja.';
+    showResult();
+    return;
+  }
+
+  try{
+    const result = await Tesseract.recognize(currentPhotoDataUrl, 'eng');
+    const parsed = parseICText(result.data.text || '');
+
+    document.getElementById('fName').value = parsed.name;
+    document.getElementById('fIC').value = parsed.ic;
+    document.getElementById('fAddress').value = parsed.address;
+
+    // lock fields that were read successfully, unlock ones that weren't so staff can tap to fill
+    setReadonly('fName', !!parsed.name);
+    setReadonly('fIC', !!parsed.ic);
+    setReadonly('fAddress', !!parsed.address);
+
+    document.getElementById('fName').classList.toggle('empty-flag', !parsed.name);
+    document.getElementById('fIC').classList.toggle('empty-flag', !parsed.ic);
+    document.getElementById('fAddress').classList.toggle('empty-flag', !parsed.address);
+
+    if(parsed.name && parsed.ic){
+      statusEl.innerHTML = '✅ Dikesan dari scan — semak ringkas & tekan Sah & Daftar.';
+    } else {
+      statusEl.innerHTML = '⚠ Sebahagian butiran tidak dikesan — tekan "Betulkan" pada medan bertanda merah.';
+    }
+
+    if(parsed.ic) checkDuplicate(parsed.ic);
+
+  }catch(err){
+    setReadonly('fName', false);
+    setReadonly('fIC', false);
+    setReadonly('fAddress', false);
+    statusEl.innerHTML = '⚠ Auto-baca gagal — sila isi manual sekali sahaja.';
+  }
+
+  showResult();
+}
+
+// ---------- submit ----------
+function normalizeIC(v){
+  const digits = v.replace(/\D/g,'');
+  return digits.length === 12
+    ? digits.slice(0, 6)+'-'+digits.slice(6, 8)+'-'+digits.slice(8)
+    : digits;
+}
+
+document.getElementById('fIC').addEventListener('blur', function(){
+  checkDuplicate(normalizeIC(this.value));
+});
+document.getElementById('fIC').addEventListener('input', function(){
+  const ic = normalizeIC(this.value);
+  if(/^\d{6}-\d{2}-\d{4}$/.test(ic)) checkDuplicate(ic);
+  else clearDuplicateWarning();
+});
+
+async function checkDuplicate(ic){
+  clearDuplicateWarning();
+  if(!ic) return;
+  if(isLocalMode()){
+    const record = readLocalRecords()[ic];
+    if(record) showDuplicateWarning(record);
+    return;
+  }
+  if(!checkSetup(false)) return;
+  try{
+    const { data, error } = await supabase.from('attendance').select('ic,name,counter').eq('ic', ic).maybeSingle();
+    if(error) throw error;
+    if(data) showDuplicateWarning(data);
+  }catch(e){ console.error(e); }
+}
+
+async function submitAttendance(){
+  const name = document.getElementById('fName').value.trim();
+  const address = document.getElementById('fAddress').value.trim();
+  const ic = normalizeIC(document.getElementById('fIC').value);
+  const counter = getCounterName();
+
+  if(!name){
+    showToast('Nama belum lengkap — tekan "Betulkan" pada medan Nama.', true);
+    focusEdit('fName');
+    return;
+  }
+  if(!ic){
+    showToast('No. IC belum lengkap — tekan "Betulkan" pada medan No. IC.', true);
+    focusEdit('fIC');
+    return;
+  }
+  if(!/^\d{6}-\d{2}-\d{4}$/.test(ic)){
+    showToast('No. IC mesti mengandungi 12 digit.', true);
+    focusEdit('fIC');
+    return;
+  }
+
+  await checkDuplicate(ic);
+  if(duplicateDetected){
+    showToast('Pendaftaran disekat: IC ini sudah wujud.', true);
+    return;
+  }
+
+  const btn = document.getElementById('submitBtn');
+  btn.setAttribute('disabled','true');
+  btn.innerHTML = '<span class="spinner"></span> Menyimpan...';
+
+  try{
+    if(isLocalMode()){
+      const records = readLocalRecords();
+      if(records[ic]){
+        showDuplicateWarning(records[ic]);
+        showToast('Pendaftaran disekat: IC ini sudah wujud.', true);
+        btn.removeAttribute('disabled');
+        btn.innerHTML = '✅ Sah & Daftar';
+        return;
+      }
+      records[ic] = { ic, name, address, counter, created_at: new Date().toISOString() };
+      writeLocalRecords(records);
+      localCounterCount++;
+      localStorage.setItem(COUNTER_STORAGE_KEY, counter);
+      showToast('🎟 Didaftarkan pada peranti ini: '+name);
+      resetScan();
+      btn.removeAttribute('disabled');
+      btn.innerHTML = '✅ Sah & Daftar';
+      return;
+    }
+    if(!checkSetup()) return;
+    const { data: existing } = await supabase.from('attendance').select('ic,name,counter').eq('ic', ic).maybeSingle();
+
+    if(existing){
+      const confirmed = false;
+      showDuplicateWarning(existing);
+      showToast('Pendaftaran disekat: IC ini sudah wujud.', true);
+      if(!confirmed){
+        btn.removeAttribute('disabled');
+        btn.innerHTML = '✅ Sah & Daftar';
+        return;
+      }
+    }
+
+    const { error } = await supabase.from('attendance').insert({
+      ic, name, address, counter, created_at: new Date().toISOString()
+    });
+
+    if(error) throw error;
+
+    localCounterCount++;
+    localStorage.setItem(COUNTER_STORAGE_KEY, counter);
+    showToast('🎟 Didaftarkan: '+name);
+    resetScan();
+
+  }catch(err){
+    console.error(err);
+    if(err && err.code === '23505'){
+      showDuplicateWarning();
+      showToast('Pendaftaran disekat: IC ini baru sahaja didaftarkan.', true);
+    } else {
+      showToast('Gagal simpan. Cuba lagi.', true);
+    }
+  }
+
+  btn.removeAttribute('disabled');
+  btn.innerHTML = '✅ Sah & Daftar';
+}
+
+// ---------- config ----------
+async function loadConfig(){
+  if(isLocalMode()){
+    const data = readLocalConfig();
+    document.getElementById('cfgEventName').value = data.event_name || 'Festival Ranok';
+    document.getElementById('cfgTarget').value = data.target || 4000;
+    document.getElementById('eventTitle').textContent = data.event_name || 'Festival Ranok';
+    return;
+  }
+  if(!checkSetup(false)) return;
+  try{
+    const { data, error } = await supabase.from('event_settings').select('*').eq('id', 1).maybeSingle();
+    if(error) throw error;
+    if(data){
+      document.getElementById('cfgEventName').value = data.event_name || '';
+      document.getElementById('cfgTarget').value = data.target || '';
+      if(data.event_name){
+        document.getElementById('eventTitle').textContent = data.event_name;
+      }
+    }
+  }catch(e){ console.error(e); }
+}
+
+async function saveConfig(){
+  const name = document.getElementById('cfgEventName').value.trim();
+  const target = parseInt(document.getElementById('cfgTarget').value) || 0;
+  if(isLocalMode()){
+    localStorage.setItem(LOCAL_CONFIG_STORAGE_KEY, JSON.stringify({ event_name: name, target }));
+    if(name) document.getElementById('eventTitle').textContent = name;
+    showToast('Tetapan disimpan pada peranti ini.');
+    refreshDashboard();
+    return;
+  }
+  if(!checkSetup()) return;
+  try{
+    const { error } = await supabase.from('event_settings')
+      .update({ event_name: name, target })
+      .eq('id', 1);
+    if(error) throw error;
+    if(name) document.getElementById('eventTitle').textContent = name;
+    showToast('Tetapan disimpan.');
+    refreshDashboard();
+  }catch(e){
+    console.error(e);
+    showToast('Gagal simpan tetapan.', true);
+  }
+}
+
+// ---------- dashboard ----------
+async function refreshDashboard(){
+  if(isLocalMode()){
+    const rows = Object.values(readLocalRecords());
+    const counter = getCounterName();
+    const cfg = readLocalConfig();
+    const total = rows.length;
+    const target = cfg.target || 4000;
+    const pct = target > 0 ? Math.min(100, Math.round((total / target) * 100)) : 0;
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statCounter').textContent = rows.filter(r => r.counter === counter).length;
+    document.getElementById('progressFill').style.width = pct+'%';
+    document.getElementById('progressText').textContent = total+' / '+target+' peserta ('+pct+'%) — mod satu peranti';
+    document.getElementById('lastSync').textContent = 'Simpanan setempat';
+    const feedRows = rows.sort((a,b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 15);
+    const container = document.getElementById('feedList');
+    container.innerHTML = feedRows.length ? '' : '<p class="hint">Belum ada pendaftaran.</p>';
+    feedRows.forEach(d => {
+      const div = document.createElement('div');
+      div.className = 'feed-item';
+      div.innerHTML = '<div><div class="feed-name">'+escapeHtml(d.name)+'</div><div class="feed-meta">'+escapeHtml(d.counter || '')+'</div></div><div class="feed-meta">'+new Date(d.created_at).toLocaleTimeString('ms-MY')+'</div>';
+      container.appendChild(div);
+    });
+    return;
+  }
+  if(!checkSetup(false)) return;
+  try{
+    const { count, error: countError } = await supabase
+      .from('attendance').select('*', { count: 'exact', head: true });
+    if(countError) throw countError;
+    const total = count || 0;
+    document.getElementById('statTotal').textContent = total;
+    const counter = getCounterName();
+    const { count: counterCount, error: counterError } = await supabase
+      .from('attendance').select('*', { count: 'exact', head: true }).eq('counter', counter);
+    if(counterError) throw counterError;
+    document.getElementById('statCounter').textContent = counterCount || 0;
+
+    let target = 0;
+    try{
+      const { data: cfg } = await supabase.from('event_settings').select('target').eq('id', 1).maybeSingle();
+      if(cfg) target = cfg.target || 0;
+    }catch(e){}
+
+    const pct = target > 0 ? Math.min(100, Math.round((total/target)*100)) : 0;
+    document.getElementById('progressFill').style.width = pct+'%';
+    document.getElementById('progressText').textContent = target > 0
+      ? total+' / '+target+' peserta ('+pct+'%)'
+      : total+' peserta didaftarkan (tetapkan sasaran di atas)';
+
+    document.getElementById('lastSync').textContent = 'Disegar ' + new Date().toLocaleTimeString('ms-MY');
+
+    // recent feed — newest 15 registrations
+    const { data: feedRows, error: feedError } = await supabase
+      .from('attendance').select('name,ic,counter,created_at')
+      .order('created_at', { ascending: false }).limit(15);
+    if(feedError) throw feedError;
+
+    const container = document.getElementById('feedList');
+    if(feedRows && feedRows.length){
+      container.innerHTML = '';
+      feedRows.forEach(d => {
+        const div = document.createElement('div');
+        div.className = 'feed-item';
+        div.innerHTML = '<div><div class="feed-name">'+escapeHtml(d.name)+'</div>'+
+          '<div class="feed-meta">'+escapeHtml(d.counter||'')+'</div></div>'+
+          '<div class="feed-meta">'+new Date(d.created_at).toLocaleTimeString('ms-MY')+'</div>';
+        container.appendChild(div);
+      });
+    } else {
+      container.innerHTML = '<p class="hint">Belum ada pendaftaran.</p>';
+    }
+  }catch(err){
+    console.error(err);
+  }
+}
+
+// subscribe to realtime changes so dashboard updates instantly across all counters
+function initRealtime(){
+  if(!checkSetup(false)) return;
+  if(realtimeChannel) return;
+  realtimeChannel = supabase
+    .channel('attendance-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, () => {
+      refreshDashboard();
+    })
+    .subscribe();
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// ---------- search / delete ----------
+async function searchRecord(){
+  const ic = normalizeIC(document.getElementById('searchIC').value);
+  const box = document.getElementById('searchResult');
+  if(!ic){ box.innerHTML=''; return; }
+  if(isLocalMode()){
+    const d = readLocalRecords()[ic];
+    if(!d){ box.innerHTML = '<p class="hint">Tiada rekod.</p>'; return; }
+    box.innerHTML = '<div class="divider"></div><p style="margin:4px 0;"><b>'+escapeHtml(d.name)+'</b></p><p class="hint" style="margin:2px 0;">'+escapeHtml(d.address || '-')+'</p><p class="hint" style="margin:2px 0;">IC: '+escapeHtml(d.ic)+' &middot; '+escapeHtml(d.counter || '')+' &middot; '+new Date(d.created_at).toLocaleString('ms-MY')+'</p><button class="btn btn-red" style="margin-top:8px;" onclick="deleteRecord(\''+ic+'\')">🗑 Padam Rekod</button>';
+    return;
+  }
+  if(!checkSetup()) return;
+  try{
+    const { data: d, error } = await supabase.from('attendance').select('*').eq('ic', ic).maybeSingle();
+    if(error) throw error;
+    if(!d){ box.innerHTML = '<p class="hint">Tiada rekod.</p>'; return; }
+    box.innerHTML = '<div class="divider"></div>'+
+      '<p style="margin:4px 0;"><b>'+escapeHtml(d.name)+'</b></p>'+
+      '<p class="hint" style="margin:2px 0;">'+escapeHtml(d.address||'-')+'</p>'+
+      '<p class="hint" style="margin:2px 0;">IC: '+escapeHtml(d.ic)+' &middot; '+escapeHtml(d.counter||'')+' &middot; '+new Date(d.created_at).toLocaleString('ms-MY')+'</p>'+
+      '<button class="btn btn-red" style="margin-top:8px;" onclick="deleteRecord(\''+ic+'\')">🗑 Padam Rekod</button>';
+  }catch(e){
+    console.error(e);
+    box.innerHTML = '<p class="hint">Tiada rekod.</p>';
+  }
+}
+
+async function deleteRecord(ic){
+  if(!confirm('Padam rekod IC '+ic+'? Tindakan ini tidak boleh diundur.')) return;
+  if(isLocalMode()){
+    const records = readLocalRecords();
+    delete records[ic];
+    writeLocalRecords(records);
+    showToast('Rekod dipadam daripada peranti ini.');
+    document.getElementById('searchResult').innerHTML = '';
+    document.getElementById('searchIC').value = '';
+    refreshDashboard();
+    return;
+  }
+  if(!checkSetup()) return;
+  try{
+    const { error } = await supabase.from('attendance').delete().eq('ic', ic);
+    if(error) throw error;
+    showToast('Rekod dipadam.');
+    document.getElementById('searchResult').innerHTML = '';
+    document.getElementById('searchIC').value = '';
+    refreshDashboard();
+  }catch(e){
+    console.error(e);
+    showToast('Gagal padam.', true);
+  }
+}
+
+// ---------- excel export ----------
+async function downloadExcel(){
+  const btn = document.getElementById('downloadBtn');
+  const status = document.getElementById('downloadStatus');
+  btn.setAttribute('disabled','true');
+  try{
+    if(!window.XLSX){
+      status.textContent = 'Modul Excel belum dimuatkan. Semak sambungan Internet dan cuba lagi.';
+      showToast('Modul Excel belum sedia.', true);
+      btn.removeAttribute('disabled');
+      return;
+    }
+    if(isLocalMode()){
+      const allRows = Object.values(readLocalRecords());
+      if(!allRows.length){
+        status.textContent = 'Belum ada rekod untuk dimuat turun.';
+        showToast('Belum ada rekod untuk Excel.', true);
+        btn.removeAttribute('disabled');
+        return;
+      }
+      const rows = allRows.map(d => ({
+        'Nama': d.name, 'Alamat': d.address || '', 'No. IC': d.ic,
+        'Kaunter': d.counter || '', 'Tarikh & Masa Daftar': new Date(d.created_at).toLocaleString('ms-MY')
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!cols'] = [{wch:28},{wch:36},{wch:16},{wch:20},{wch:20}];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Kehadiran');
+      XLSX.writeFile(wb, 'kehadiran_festival_'+new Date().toISOString().slice(0,10)+'.xlsx');
+      status.textContent = 'Selesai — '+rows.length+' rekod dimuat turun.';
+      btn.removeAttribute('disabled');
+      return;
+    }
+    if(!checkSetup()) return;
+    const pageSize = 1000; // Supabase/PostgREST caps rows per request
+    let from = 0;
+    let allRows = [];
+    while(true){
+      status.textContent = 'Memuat data... '+allRows.length+' dimuat setakat ini';
+      const { data, error } = await supabase
+        .from('attendance').select('*')
+        .order('name', { ascending: true })
+        .range(from, from + pageSize - 1);
+      if(error) throw error;
+      allRows = allRows.concat(data);
+      if(!data || data.length < pageSize) break;
+      from += pageSize;
+    }
+
+    if(allRows.length === 0){
+      showToast('Belum ada data untuk dimuat turun.', true);
+      btn.removeAttribute('disabled');
+      return;
+    }
+
+    const rows = allRows.map(d => ({
+      'Nama': d.name,
+      'Alamat': d.address || '',
+      'No. IC': d.ic,
+      'Kaunter': d.counter || '',
+      'Tarikh & Masa Daftar': new Date(d.created_at).toLocaleString('ms-MY')
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [{wch:28},{wch:36},{wch:16},{wch:20},{wch:20}];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Kehadiran');
+    const filename = 'kehadiran_festival_'+new Date().toISOString().slice(0,10)+'.xlsx';
+    XLSX.writeFile(wb, filename);
+    status.textContent = 'Selesai — '+rows.length+' rekod dimuat turun.';
+    showToast('Excel dimuat turun ('+rows.length+' rekod).');
+  }catch(err){
+    console.error(err);
+    status.textContent = 'Gagal memuat data.';
+    showToast('Gagal jana Excel.', true);
+  }
+  btn.removeAttribute('disabled');
+}
+
+// ---------- init ----------
+const savedCounter = localStorage.getItem(COUNTER_STORAGE_KEY);
+if(savedCounter) document.getElementById('counterName').value = savedCounter;
+document.getElementById('counterName').addEventListener('change', function(){
+  localStorage.setItem(COUNTER_STORAGE_KEY, this.value.trim());
+});
+loadConfig();
+if(isSupabaseConfigured()){
+  initRealtime();
+} else {
+  document.getElementById('syncNote').textContent = 'Mod ujian satu peranti aktif. Tetapkan Supabase sebelum digunakan di semua kaunter.';
+}
+</script>
+</body>
+</html>
